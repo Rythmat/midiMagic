@@ -28,6 +28,12 @@ EMOTIONS = ["angry", "exciting", "fear", "funny", "happy", "lazy", "magnificent"
     ("pop banger, one hundred twenty eight beats per minute", {"genre": "pop", "tempo": 128}),
     ("sluggish sleepy hammock afternoon, cant be bothered to move", {"emotion": "lazy"}),
     ("very soft hushed lullaby", {"emotion": "quiet"}),
+    # Cases found in review: chord-symbol keys, a later key after a look-alike, "key of" in lowercase.
+    ("jazz ballad in Bbm", {"key": "A#", "scale_mode": "minor"}),
+    ("folk tune in a happy mood, in D", {"key": "D"}),
+    ("key of c, slow", {"key": "C"}),
+    ("drums and bass, 16 bars", {"bars": 16}),
+    ("one hundred and twenty bpm", {"tempo": 120}),
 ])
 def test_plan_from_text_maps_keywords(prompt, expected):
     p = plan_from_text(prompt, GENRES, EMOTIONS)
@@ -58,7 +64,8 @@ def test_tempo_words_give_a_range_and_a_tempo_inside_it_that_follows_mood_and_ge
 
 
 @pytest.mark.parametrize("prompt", ["folk song in a happy mood", "A sad piece", "a minor change to the drums",
-                                    "someone wrote this"])
+                                    "someone wrote this", "A major motion picture score", "in Abbey road style",
+                                    "a 12 bar blues jam"])
 def test_plan_from_text_does_not_invent_a_key(prompt):
     s = plan_from_text(prompt, GENRES, EMOTIONS)["settings"]
     assert s["key"] is None and s["bars"] is None, s
@@ -153,3 +160,7 @@ def test_read_emotion_uses_mode_energy_for_a_single_part_and_flags_reliability()
         full = read_emotion(s, detect_root(s), clf, EMOTIONS)
         assert full["source"] == "classifier"
         assert full["reliable"] == (full["emotion"][0]["score"] >= 0.4)
+
+
+def test_death_metal_is_not_sad():
+    assert plan_from_text("death metal riff", GENRES, EMOTIONS)["settings"]["emotion"] != "sad"

@@ -368,3 +368,9 @@ test("tempo words: the word is highlighted and the chip shows its range until th
   assert.equal(tempoLabel(72, 66, range), "72 BPM");
   assert.equal(tempoLabel(128, 128, null), "128 BPM");
 });
+
+test("prompt highlighting: chord-symbol keys, 'slowly', and 12-bar blues is not a length", () => {
+  const p = "Play it slowly in Bbm, 8 bars, like a 12 bar blues";
+  const h = promptHighlights(p, { key: "A#", tempo: 66, bars: 8 }, ['tempo ~66 BPM from "slow" (60-80)']);
+  assert.deepEqual(h.map((x) => [p.slice(x.start, x.end), x.cat]), [["slowly", "tempo"], ["Bbm", "key"], ["8 bars", "length"]]);
+});

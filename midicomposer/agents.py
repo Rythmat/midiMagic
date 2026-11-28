@@ -37,7 +37,7 @@ from .theory import FLAT_NAMES, PITCH_NAMES
 _EXTRA_EMOTION_WORDS = {
     "happy": ["happy", "joy", "cheer", "sunny", "bright", "uplift", "glad", "summer"],
     "sad": ["sad", "melanch", "gloom", "heartbreak", "lonely", "cry", "tears", "grief", "rain", "blue mood",
-            "died", "death", "funeral", "mourn", "loss", "miss you", "goodbye"],
+            "died", "funeral", "mourn", "loss", "miss you", "goodbye"],   # not "death": death metal isn't sad
     "exciting": ["excit", "upbeat", "energetic", "hype", "party", "intense", "driving", "adrenaline"],
     "angry": ["angry", "aggress", "rage", "fury", "furious", "heavy"],
     "fear": ["fear", "scary", "dark", "tense", "anxious", "horror", "creepy", "eerie", "suspense"],
@@ -62,7 +62,8 @@ _FORM_WORDS = [("12 bar blues", "12-bar-blues"), ("12-bar", "12-bar-blues"), ("a
                ("aba", "ABA"), ("verse", "verse-chorus"), ("chorus", "verse-chorus"), ("rondo", "rondo"),
                ("drop", "build-drop"), ("head", "head-solo-head"), ("strophic", "strophic"),
                ("through-composed", "through-composed")]
-_ACCIDENTAL = r"(#|b(?![a-z])|♯|♭|\s*-?\s*(?i:sharp|flat)\b)?"
+# "b" is a flat unless another letter follows it, except "m" ("Bbm", "Ebmaj"); "Abbey" is not A flat.
+_ACCIDENTAL = r"(#|b(?![a-ln-z])|♯|♭|\s*-?\s*(?i:sharp|flat)\b)?"
 _MODES = r"major|minor|maj|min|m|dorian|mixolydian|lydian|phrygian|locrian|harmonic minor"
 # "in D minor", "key of Bb", "in B flat": a key after "in" / "key of".
 _KEY_RE = re.compile(r"\b(?:in|key of)\s+([A-Ga-g])" + _ACCIDENTAL + r"(?:\s*-?\s*(" + _MODES + r"))?\b",
@@ -78,7 +79,9 @@ _NUMBER_WORDS = {w: i for i, w in enumerate(
     "seventeen eighteen nineteen".split())}
 _NUMBER_WORDS.update({w: 10 * (i + 2) for i, w in enumerate(
     "twenty thirty forty fifty sixty seventy eighty ninety".split())})
-_NUM = r"\b(\d{1,3}|(?:(?:" + "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True)) + r"|hundred|and)[\s-]*)+)"
+_NUM_WORD = r"(?:" + "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True)) + r"|hundred)\b"
+# A number in digits or words: "128", "one hundred and twenty", "thirty-two" (never a lone "and").
+_NUM = r"\b(\d{1,3}|" + _NUM_WORD + r"(?:[\s-]+(?:and[\s-]+)?" + _NUM_WORD + r")*)"
 
 
 def _to_int(text: str) -> int | None:
@@ -106,6 +109,20 @@ def _tempo_in_range(low: int, high: int, genre: str | None, emotion: str | None)
         g_lo, g_hi = GENRES[genre].tempo_range
         pos += 0.4 * (min(max(((g_lo + g_hi) / 2 - 60) / 120, 0.0), 1.0) - 0.5)
     return round(low + min(max(pos, 0.0), 1.0) * (high - low))
+
+
+def _find_key(text: str) -> re.Match | None:
+    """The first key named in the prompt, skipping look-alikes in ordinary English."""
+    for m in _KEY_RE.finditer(text):
+        # After "in", a lowercase letter needs an accidental or a mode ("in a hurry" is not A); "key of c" is clear.
+        if m.group(1).isupper() or m.group(2) or m.group(3) or m.group(0).lower().startswith("key"):
+            return m
+    for m in _BARE_KEY_RE.finditer(text):
+        # "A major motion picture": a sentence-initial "A" is the article, not the key of A.
+        before = text[:m.start()].rstrip()
+        if not (m.group(1) == "A" and not m.group(2) and (not before or before[-1] in ".!?")):
+            return m
+    return None
 
 
 def _accidental(raw: str | None) -> str:
@@ -155,10 +172,7 @@ def plan_from_text(text: str, genres: list[str], emotions: list[str]) -> dict:
         s["emotion"] = emo[0]["label"]
         explain.append(f"emotion '{s['emotion']}' from the mood words")
 
-    m = _KEY_RE.search(text)
-    if m and m.group(1).islower() and not (m.group(2) or m.group(3)):
-        m = None                                # "in a hurry" is not A major: a lowercase letter needs more
-    m = m or _BARE_KEY_RE.search(text)
+    m = _find_key(text)
     if m:
         name = m.group(1).upper() + _accidental(m.group(2))
         pc = (PITCH_NAMES.index(name) if name in PITCH_NAMES else FLAT_NAMES.index(name)
@@ -189,7 +203,7 @@ def plan_from_text(text: str, genres: list[str], emotions: list[str]) -> dict:
                 tempo_range = {"word": word, "low": low, "high": high}
                 explain.append(f"tempo ~{s['tempo']} BPM from \"{word}\" ({low}-{high})")
                 break
-    bars = re.search(_NUM + r"\s*-?\s*(?:bars?|measures?)\b", t)
+    bars = re.search(_NUM + r"\s*-?\s*(?:bars?|measures?)\b(?!\s*blues)", t)   # "12 bar blues" is a form
     bars_value = _to_int(bars.group(1)) if bars else None
     if bars_value and 1 <= bars_value <= 256:
         s["bars"] = bars_value

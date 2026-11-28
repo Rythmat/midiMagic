@@ -86,7 +86,7 @@ const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const FLAT_OF = { C: "D", D: "E", F: "G", G: "A", A: "B" };
 // A number in digits or words ("128", "one hundred twenty eight", "thirty-two").
 const NUM_WORD = "(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
-  + "sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)";
+  + "sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\\b";
 const NUM = `(?:\\d{1,3}|${NUM_WORD}(?:[\\s-]+(?:and[\\s-]+)?${NUM_WORD})*)`;
 
 // "A#" -> "A#/B♭", so a prompt that said "B flat" still recognises its key. Naturals are unchanged.
@@ -111,15 +111,15 @@ export function promptHighlights(prompt, settings = {}, explanation = []) {
     const letters = [settings.key[0]];
     if (settings.key[1] === "#") letters.push(FLAT_OF[settings.key[0]]);
     // A key letter counts only with an accidental or a mode after it, or after "in" / "key of" (so "A sad…" is not a key).
-    const re = new RegExp(`\\b[${letters.join("")}](?:#|♯|♭|b(?![a-z])|[\\s-]?(?:[Ss]harp|[Ff]lat))?(?:\\s+(?:[Mm]ajor|[Mm]inor))?(?![\\w#])`, "g");
+    const re = new RegExp(`\\b[${letters.join("")}](?:#|♯|♭|b(?![a-ln-z])|[\\s-]?(?:[Ss]harp|[Ff]lat))?(?:\\s+(?:[Mm]ajor|[Mm]inor)|m)?(?![\\w#])`, "g");
     add(re, "key", (m) => m[0].length > 1 || /\b(in|key of)\s+$/i.test(prompt.slice(0, m.index)));
   }
   if (settings.tempo) {
     add(new RegExp(`\\b${NUM}\\s*(?:bpm|beats per minute)\\b`, "gi"), "tempo");
     const word = explanation.map((e) => /^tempo ~\d+ BPM from "(.+?)"/.exec(e)).find(Boolean);  // "slow", "allegro"
-    if (word) add(new RegExp(`\\b${esc(word[1])}\\b`, "gi"), "tempo");
+    if (word) add(new RegExp(`\\b${esc(word[1])}\\w*`, "gi"), "tempo");                 // "slow" in "slowly"
   }
-  if (settings.bars) add(new RegExp(`\\b${NUM}\\s*-?\\s*(?:bars?|measures?)\\b`, "gi"), "length");
+  if (settings.bars) add(new RegExp(`\\b${NUM}\\s*-?\\s*(?:bars?|measures?)\\b(?!\\s*blues)`, "gi"), "length");  // "12 bar blues" is a form
   if (settings.form) add(new RegExp(`\\b${esc(settings.form)}\\b`, "gi"), "form");
   for (const inst of String(settings.instrumentation || "").split(/\s*,\s*/).filter(Boolean)) {
     add(new RegExp(`\\b${esc(inst)}\\w*`, "gi"), "instruments");
