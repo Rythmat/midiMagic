@@ -20,6 +20,14 @@ EMOTIONS = ["angry", "exciting", "fear", "funny", "happy", "lazy", "magnificent"
     ("upbeat summer pop song with guitar at 128 bpm", {"genre": "pop", "tempo": 128}),
     ("epic heroic orchestral theme", {"genre": "classical", "emotion": "magnificent", "instrumentation": "orchestral"}),
     ("a lazy jazz trio tune in Bb", {"genre": "jazz", "emotion": "lazy", "key": "A#", "instrumentation": "jazz trio"}),
+    # Spelled-out keys and numbers, singular "bar", and mood words without the emotion's name.
+    ("piano piece for the day my dog died, B flat minor", {"emotion": "sad", "key": "A#", "scale_mode": "minor"}),
+    ("Smooth jazz for a dinner date. Eb major, 32 bars please", {"key": "D#", "scale_mode": "major", "bars": 32}),
+    ("in F sharp, thirty-two bars", {"key": "F#", "bars": 32}),
+    ("8 bar irish folk jig in G", {"genre": "traditional", "key": "G", "bars": 8}),
+    ("pop banger, one hundred twenty eight beats per minute", {"genre": "pop", "tempo": 128}),
+    ("sluggish sleepy hammock afternoon, cant be bothered to move", {"emotion": "lazy"}),
+    ("very soft hushed lullaby", {"emotion": "quiet"}),
 ])
 def test_plan_from_text_maps_keywords(prompt, expected):
     p = plan_from_text(prompt, GENRES, EMOTIONS)
@@ -33,6 +41,13 @@ def test_plan_from_text_reports_what_it_could_not_find():
     p = plan_from_text("something nice", GENRES, EMOTIONS)
     assert p["settings"]["genre"] is None and set(p["unmatched"]) == {"genre", "emotion"}
     assert "no drums" in plan_from_text("chill tune without drums", GENRES, EMOTIONS)["settings"]["instrumentation"]
+
+
+@pytest.mark.parametrize("prompt", ["folk song in a happy mood", "A sad piece", "a minor change to the drums",
+                                    "someone wrote this"])
+def test_plan_from_text_does_not_invent_a_key(prompt):
+    s = plan_from_text(prompt, GENRES, EMOTIONS)["settings"]
+    assert s["key"] is None and s["bars"] is None, s
 
 
 def test_read_emotion_heuristic_without_classifier():
