@@ -16,7 +16,7 @@ EMOTIONS = ["angry", "exciting", "fear", "funny", "happy", "lazy", "magnificent"
 
 @pytest.mark.parametrize("prompt, expected", [
     ("A sad, slow piano and cello piece in D minor, 16 bars",
-     {"emotion": "sad", "key": "D", "scale_mode": "minor", "bars": 16, "tempo": 76}),
+     {"emotion": "sad", "key": "D", "scale_mode": "minor", "bars": 16}),
     ("upbeat summer pop song with guitar at 128 bpm", {"genre": "pop", "tempo": 128}),
     ("epic heroic orchestral theme", {"genre": "classical", "emotion": "magnificent", "instrumentation": "orchestral"}),
     ("a lazy jazz trio tune in Bb", {"genre": "jazz", "emotion": "lazy", "key": "A#", "instrumentation": "jazz trio"}),
@@ -41,6 +41,20 @@ def test_plan_from_text_reports_what_it_could_not_find():
     p = plan_from_text("something nice", GENRES, EMOTIONS)
     assert p["settings"]["genre"] is None and set(p["unmatched"]) == {"genre", "emotion"}
     assert "no drums" in plan_from_text("chill tune without drums", GENRES, EMOTIONS)["settings"]["instrumentation"]
+
+
+def test_tempo_words_give_a_range_and_a_tempo_inside_it_that_follows_mood_and_genre():
+    def plan(prompt):
+        return plan_from_text(prompt, GENRES, EMOTIONS)
+    sad, angry, quiet = plan("slow sad piano"), plan("slow angry rock"), plan("slow quiet lullaby")
+    for p in (sad, angry, quiet):
+        assert p["tempo_range"] == {"word": "slow", "low": 60, "high": 80}
+        assert 60 <= p["settings"]["tempo"] <= 80
+    assert quiet["settings"]["tempo"] < sad["settings"]["tempo"] < angry["settings"]["tempo"]
+    assert plan("very slow")["tempo_range"]["word"] == "very slow"          # the longer phrase wins
+    assert 120 <= plan("an allegro for strings")["settings"]["tempo"] <= 156  # Italian markings work too
+    exact = plan("slow ballad at 92 bpm")                                    # a number beats a word
+    assert exact["settings"]["tempo"] == 92 and exact["tempo_range"] is None
 
 
 @pytest.mark.parametrize("prompt", ["folk song in a happy mood", "A sad piece", "a minor change to the drums",

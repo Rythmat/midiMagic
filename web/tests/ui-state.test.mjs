@@ -326,7 +326,7 @@ test("major/minor from a prompt is not sent from the Settings or MIDI tabs", () 
   assert.equal(buildGenerateBody(s).scale_mode, null);
 });
 
-import { keyLabel, promptHighlights, promptSegments } from "../choices.js";
+import { keyLabel, promptHighlights, promptSegments, tempoLabel } from "../choices.js";
 
 test("prompt highlighting finds the words behind each setting", () => {
   const p = "A sad slow jazz piece with piano in D minor, 16 bars at 80 bpm";
@@ -357,4 +357,14 @@ test("key chips show the flat spelling of sharp keys", () => {
   assert.equal(keyLabel("A#"), "A#/B♭");
   assert.equal(keyLabel("F#"), "F#/G♭");
   assert.equal(keyLabel("D"), "D");
+});
+
+test("tempo words: the word is highlighted and the chip shows its range until the user changes the tempo", () => {
+  const p = "A slow, sad piano piece";
+  const h = promptHighlights(p, { tempo: 66, emotion: "sad" }, ['tempo ~66 BPM from "slow" (60-80)']);
+  assert.deepEqual(h.map((x) => [p.slice(x.start, x.end), x.cat]), [["slow", "tempo"], ["sad", "mood"]]);
+  const range = { word: "slow", low: 60, high: 80 };
+  assert.equal(tempoLabel(66, 66, range), "~66 BPM (slow: 60–80)");
+  assert.equal(tempoLabel(72, 66, range), "72 BPM");
+  assert.equal(tempoLabel(128, 128, null), "128 BPM");
 });

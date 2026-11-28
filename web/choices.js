@@ -92,6 +92,10 @@ const NUM = `(?:\\d{1,3}|${NUM_WORD}(?:[\\s-]+(?:and[\\s-]+)?${NUM_WORD})*)`;
 // "A#" -> "A#/B♭", so a prompt that said "B flat" still recognises its key. Naturals are unchanged.
 export const keyLabel = (key) => (key && key[1] === "#" ? `${key}/${FLAT_OF[key[0]]}♭` : key);
 
+// "~66 BPM (slow: 60–80)" when the tempo came from a word and the user has not changed it; else "66 BPM".
+export const tempoLabel = (tempo, planned, range) => (range && Number(tempo) === Number(planned)
+  ? `~${tempo} BPM (${range.word}: ${range.low}–${range.high})` : `${tempo} BPM`);
+
 export function promptHighlights(prompt, settings = {}, explanation = []) {
   const found = [];
   const add = (re, cat, keep = () => true) => {
@@ -110,7 +114,11 @@ export function promptHighlights(prompt, settings = {}, explanation = []) {
     const re = new RegExp(`\\b[${letters.join("")}](?:#|♯|♭|b(?![a-z])|[\\s-]?(?:[Ss]harp|[Ff]lat))?(?:\\s+(?:[Mm]ajor|[Mm]inor))?(?![\\w#])`, "g");
     add(re, "key", (m) => m[0].length > 1 || /\b(in|key of)\s+$/i.test(prompt.slice(0, m.index)));
   }
-  if (settings.tempo) add(new RegExp(`\\b${NUM}\\s*(?:bpm|beats per minute)\\b`, "gi"), "tempo");
+  if (settings.tempo) {
+    add(new RegExp(`\\b${NUM}\\s*(?:bpm|beats per minute)\\b`, "gi"), "tempo");
+    const word = explanation.map((e) => /^tempo ~\d+ BPM from "(.+?)"/.exec(e)).find(Boolean);  // "slow", "allegro"
+    if (word) add(new RegExp(`\\b${esc(word[1])}\\b`, "gi"), "tempo");
+  }
   if (settings.bars) add(new RegExp(`\\b${NUM}\\s*-?\\s*(?:bars?|measures?)\\b`, "gi"), "length");
   if (settings.form) add(new RegExp(`\\b${esc(settings.form)}\\b`, "gi"), "form");
   for (const inst of String(settings.instrumentation || "").split(/\s*,\s*/).filter(Boolean)) {

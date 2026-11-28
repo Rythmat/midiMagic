@@ -9,7 +9,8 @@ functions and return the same JSON shapes, so the API and the UI don't change:
     critique(result, candidate_index)       -> CRITIQUE   (GET /generation/{job_id}/critique)
 
 PLAN     {"source", "prompt", "settings": {genre, emotion, key, scale_mode, tempo, bars, form, instrumentation,
-          density, generated_roles}, "emotion_scores": [{label, score}], "explanation": [str], "unmatched": [str]}
+          density, generated_roles}, "emotion_scores": [{label, score}], "explanation": [str], "unmatched": [str],
+          "tempo_range": null | {"word", "low", "high"}}   (set when the tempo came from a word like "slow")
           Every setting may be null (= leave the form as it is / automatic).
 EMOTION  {"source", "emotion": [{label, score}] (top 3), "genre": [{label, score}] (top 3), "reliable", "note"}
           reliable=false means "show it, but do not use it to drive generation"
@@ -28,7 +29,7 @@ import numpy as np
 from .features import score_features
 from .midi_io import Score
 from .root import RootAnalysis
-from .styles import EMOTION_KEYWORDS, EMOTIONS, GENRE_KEYWORDS, INSTRUMENT_WORDS, PRESETS
+from .styles import EMOTION_KEYWORDS, EMOTIONS, GENRE_KEYWORDS, GENRES, INSTRUMENT_WORDS, PRESETS
 from .theory import FLAT_NAMES, PITCH_NAMES
 
 # ----------------------------------------------------------------------------- text planner
@@ -48,8 +49,13 @@ _EXTRA_EMOTION_WORDS = {
     "funny": ["funny", "playful", "humor", "silly", "quirky", "cartoon"],
     "magnificent": ["magnificent", "epic", "grand", "heroic", "majestic", "triumph", "cinematic", "victory"],
 }
-_TEMPO_WORDS = [("very slow", 64), ("slow", 76), ("relaxed", 88), ("moderate", 104), ("medium", 104),
-                ("upbeat", 124), ("fast", 140), ("very fast", 168)]
+# Tempo words name a range, not one number (ranges follow the classical tempo markings). Where the tempo falls
+# inside the range depends on the mood's energy and the genre, so "slow" rock is faster than a "slow" lullaby.
+_TEMPO_WORDS = [("very slow", 40, 60), ("largo", 40, 60), ("slow", 60, 80), ("adagio", 66, 76),
+                ("relaxed", 76, 96), ("andante", 76, 108), ("moderate", 96, 116), ("medium", 96, 116),
+                ("moderato", 108, 120), ("allegretto", 112, 124), ("upbeat", 116, 132), ("allegro", 120, 156),
+                ("fast", 132, 168), ("quick", 132, 168), ("vivace", 156, 176), ("very fast", 168, 200),
+                ("presto", 168, 200)]
 _DENSITY_WORDS = [("minimal", 0.2), ("sparse", 0.25), ("simple", 0.35), ("busy", 0.75), ("dense", 0.8),
                   ("complex", 0.75), ("rich", 0.65)]
 _FORM_WORDS = [("12 bar blues", "12-bar-blues"), ("12-bar", "12-bar-blues"), ("aaba", "AABA"), ("aabb", "AABB"),
@@ -89,6 +95,17 @@ def _to_int(text: str) -> int | None:
         elif w and w != "and":
             return None
     return total or None
+
+
+def _tempo_in_range(low: int, high: int, genre: str | None, emotion: str | None) -> int:
+    """A tempo inside [low, high]: the middle, moved up by energetic moods and fast genres, down by calm ones."""
+    pos = 0.5
+    if emotion in EMOTIONS:
+        pos += 0.4 * EMOTIONS[emotion].arousal
+    if genre in GENRES:                         # the genre's typical tempo on a 60-180 BPM scale
+        g_lo, g_hi = GENRES[genre].tempo_range
+        pos += 0.4 * (min(max(((g_lo + g_hi) / 2 - 60) / 120, 0.0), 1.0) - 0.5)
+    return round(low + min(max(pos, 0.0), 1.0) * (high - low))
 
 
 def _accidental(raw: str | None) -> str:
@@ -159,16 +176,18 @@ def plan_from_text(text: str, genres: list[str], emotions: list[str]) -> dict:
                 explain.append(f"{mode} mode")
                 break
 
+    tempo_range = None
     bpm = re.search(_NUM + r"\s*(?:bpm|beats per minute)", t)
     bpm_value = _to_int(bpm.group(1)) if bpm else None
     if bpm_value and 20 <= bpm_value <= 300:
         s["tempo"] = bpm_value
         explain.append(f"tempo {s['tempo']} BPM")
     else:
-        for word, value in sorted(_TEMPO_WORDS, key=lambda kv: -len(kv[0])):
+        for word, low, high in sorted(_TEMPO_WORDS, key=lambda w: -len(w[0])):
             if _has(t, word):
-                s["tempo"] = value
-                explain.append(f"tempo ~{value} BPM from \"{word}\"")
+                s["tempo"] = _tempo_in_range(low, high, s["genre"], s["emotion"])
+                tempo_range = {"word": word, "low": low, "high": high}
+                explain.append(f"tempo ~{s['tempo']} BPM from \"{word}\" ({low}-{high})")
                 break
     bars = re.search(_NUM + r"\s*-?\s*(?:bars?|measures?)\b", t)
     bars_value = _to_int(bars.group(1)) if bars else None
@@ -204,7 +223,7 @@ def plan_from_text(text: str, genres: list[str], emotions: list[str]) -> dict:
 
     unmatched = [k for k in ("genre", "emotion") if s[k] is None]
     return {"source": "keywords", "prompt": text, "settings": s, "emotion_scores": emo[:3],
-            "explanation": explain, "unmatched": unmatched}
+            "explanation": explain, "unmatched": unmatched, "tempo_range": tempo_range}
 
 
 # ----------------------------------------------------------------------------- emotion reader
