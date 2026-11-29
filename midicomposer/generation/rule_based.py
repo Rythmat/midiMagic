@@ -263,7 +263,19 @@ def gen_lead_melody(ctx: GenContext) -> list[RelNote]:
                     step = abs(step) or 1
                 target = _scale_step(cur, step, scale)
                 if last_of_phrase and k == len(rhythm) - 1:
-                    pcs = [0] if (section_end or (i // 4) % 2 == 1) else [p for p in ch.pcs if p != ch.root_rel] or ch.pcs
+                    # The arrival note is held, so it must fit every chord under it. Forcing the tonic put it a
+                    # semitone above the leading tone whenever the phrase ends on V (musical review, issue 2).
+                    ch_end = ctx.chord(t + max(dur, 0.25) - 0.05)
+                    under = set(ch.pcs) | set(ch_end.pcs)
+                    fits = set(ch.pcs) & set(ch_end.pcs) or set(ch.pcs)
+                    # On a maj7 chord the root sits a semitone above the 7th: hold the 3rd or 5th instead, except
+                    # on the piece's last note, where the tonic is what makes the key clear.
+                    if not (bar == plan.n_bars - 1 and 0 in fits):
+                        fits = {p for p in fits if (p + 1) % 12 not in under and (p - 1) % 12 not in under} or fits
+                    if section_end or (i // 4) % 2 == 1:     # a closing phrase: the tonic if it fits, else the root
+                        pcs = [0] if 0 in fits else [ch.root_rel] if ch.root_rel in fits else sorted(fits)
+                    else:                                    # an open phrase: a chord tone other than the root
+                        pcs = [p for p in sorted(fits) if p != ch.root_rel] or sorted(fits)
                     cands = tones_in_range(pcs, lo, hi)
                 elif strong:
                     cands = tones_in_range(ch.pcs, lo, hi)
@@ -371,6 +383,10 @@ def gen_pad(ctx: GenContext) -> list[RelNote]:
     lo, hi = ctx.register("pad")
     notes, prev = [], None
     spans = _merge_chord_spans(ctx.plan.chords)
+    # The melody the pad must stay under: the generated lead, or an uploaded part that carries the top line (the same
+    # anchor roles relative_registers keeps accompaniment below, plus a full mix); never an uploaded bass line.
+    melody = ctx.generated.get("lead_melody") or (
+        ctx.anchor_line if ctx.anchor_role in ("lead", "high_texture", "full_mix") else [])
     for ch in spans:
         bar = ch.bar
         if not ctx.active("pad", bar):
@@ -385,6 +401,14 @@ def gen_pad(ctx: GenContext) -> list[RelNote]:
                 v.append(v[-1] + ((pc - v[-1]) % 12 or 12))
             if v[-1] <= hi:
                 cands.append(v)
+        # Keep the pad's top voice under the melody over this chord (musical review, issue 3: the pad was the
+        # top line for up to 92% of lead notes). If no open voicing fits, a close voicing in the pad's own
+        # window; never down into the bass's register.
+        over = [n.pitch for n in melody if n.start < ch.end - 1e-6 and n.end > ch.start + 1e-6]
+        if over:
+            ceiling = min(over) - 3          # at least a minor third of space under the melody
+            cands = ([v for v in cands if v[-1] <= ceiling] or voicing_candidates(pcs, lo, ceiling, 3)
+                     or voicing_candidates(pcs, lo - 3, ceiling, 3) or cands)
         voicing = voice_lead(prev, cands, (lo + hi) / 2) or voice_lead(prev, voicing_candidates(pcs, lo, hi, 3), (lo + hi) / 2)
         if not voicing:
             continue

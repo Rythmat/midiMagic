@@ -1,4 +1,5 @@
 """Planner, rule-based generation, pipeline (both modes), regeneration, roles and analysis."""
+import functools
 import json
 
 import pytest
@@ -277,3 +278,60 @@ def test_regenerate_track_and_section():
         regenerate_track(state, 0, 0)                           # anchor track is locked
     with pytest.raises(GenerationError):
         set_track_lock(state, 0, 0, False)
+
+
+# ----------------------------------------------------------------------------- musical review fixes (issues 2 and 3)
+REVIEW_SETTINGS = [("pop", "happy", "C", "major"), ("rock", "angry", "E", "minor"), ("pop", "fear", "F#", "minor"),
+                   ("jazz", "funny", "F", "major"), ("traditional", "magnificent", "D", "major")]
+
+
+@functools.lru_cache(maxsize=1)
+def _review_candidates():
+    out = []
+    for genre, emotion, key, mode in REVIEW_SETTINGS:
+        for seed in (0, 1):
+            req = GenerationRequest(mode="metadata", genre=genre, emotion=emotion, key=key, scale_mode=mode,
+                                    generated_roles=["full_composition", "pad"], n_variations=1, seed=seed)
+            out.append(run_generation(req).candidates[0])
+    return tuple(out)
+
+
+def _track(cand, role):
+    return next(t for t in cand.score.tracks if cand.role_of_track.get(t.track_id) == role)
+
+
+def test_phrase_endings_fit_every_chord_under_them():
+    from midicomposer.harmony import chord_at
+    checked = 0
+    for cand in _review_candidates():
+        plan, lead = cand.plan, _track(cand, "lead_melody")
+        grid = plan.grid()
+        phrase_end_bars = {s.start_bar + i for s in plan.sections for i in range(s.n_bars)
+                           if i % 4 == 3 or i == s.n_bars - 1}
+        last_note = max(lead.notes, key=lambda n: n.start)
+        by_bar = {}
+        for n in lead.notes:                      # the arrival note = the last note that starts in a phrase-end bar
+            by_bar[grid.locate(n.start)[0]] = n
+        for bar, n in by_bar.items():
+            if bar not in phrase_end_bars or n is last_note or n.duration < 1.0:
+                continue
+            rel = (n.pitch - plan.ref) % 12
+            for t in (n.start + 0.01, n.end - 0.05):
+                ch = chord_at(plan.chords, t)
+                assert ch is not None and rel in ch.pcs, (bar, n, ch)          # never the tonic held over V
+                assert not {(rel + 1) % 12, (rel - 1) % 12} & set(ch.pcs), (bar, n, ch)  # no rub against a maj7
+            checked += 1
+    assert checked >= 20
+
+
+def test_pad_stays_under_the_melody_and_out_of_the_bass():
+    above = total = 0
+    for cand in _review_candidates():
+        lead, pad = _track(cand, "lead_melody"), _track(cand, "pad")
+        assert min(m.pitch for m in pad.notes) >= 45, cand.plan
+        for n in lead.notes:
+            over = [m.pitch for m in pad.notes if m.start <= n.start + 1e-6 < m.end]
+            if over:
+                total += 1
+                above += max(over) > n.pitch
+    assert total > 500 and above / total < 0.05, (above, total)
