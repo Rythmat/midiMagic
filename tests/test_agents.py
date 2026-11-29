@@ -16,10 +16,24 @@ EMOTIONS = ["angry", "exciting", "fear", "funny", "happy", "lazy", "magnificent"
 
 @pytest.mark.parametrize("prompt, expected", [
     ("A sad, slow piano and cello piece in D minor, 16 bars",
-     {"emotion": "sad", "key": "D", "scale_mode": "minor", "bars": 16, "tempo": 76}),
+     {"emotion": "sad", "key": "D", "scale_mode": "minor", "bars": 16}),
     ("upbeat summer pop song with guitar at 128 bpm", {"genre": "pop", "tempo": 128}),
     ("epic heroic orchestral theme", {"genre": "classical", "emotion": "magnificent", "instrumentation": "orchestral"}),
     ("a lazy jazz trio tune in Bb", {"genre": "jazz", "emotion": "lazy", "key": "A#", "instrumentation": "jazz trio"}),
+    # Spelled-out keys and numbers, singular "bar", and mood words without the emotion's name.
+    ("piano piece for the day my dog died, B flat minor", {"emotion": "sad", "key": "A#", "scale_mode": "minor"}),
+    ("Smooth jazz for a dinner date. Eb major, 32 bars please", {"key": "D#", "scale_mode": "major", "bars": 32}),
+    ("in F sharp, thirty-two bars", {"key": "F#", "bars": 32}),
+    ("8 bar irish folk jig in G", {"genre": "traditional", "key": "G", "bars": 8}),
+    ("pop banger, one hundred twenty eight beats per minute", {"genre": "pop", "tempo": 128}),
+    ("sluggish sleepy hammock afternoon, cant be bothered to move", {"emotion": "lazy"}),
+    ("very soft hushed lullaby", {"emotion": "quiet"}),
+    # Cases found in review: chord-symbol keys, a later key after a look-alike, "key of" in lowercase.
+    ("jazz ballad in Bbm", {"key": "A#", "scale_mode": "minor"}),
+    ("folk tune in a happy mood, in D", {"key": "D"}),
+    ("key of c, slow", {"key": "C"}),
+    ("drums and bass, 16 bars", {"bars": 16}),
+    ("one hundred and twenty bpm", {"tempo": 120}),
 ])
 def test_plan_from_text_maps_keywords(prompt, expected):
     p = plan_from_text(prompt, GENRES, EMOTIONS)
@@ -33,6 +47,28 @@ def test_plan_from_text_reports_what_it_could_not_find():
     p = plan_from_text("something nice", GENRES, EMOTIONS)
     assert p["settings"]["genre"] is None and set(p["unmatched"]) == {"genre", "emotion"}
     assert "no drums" in plan_from_text("chill tune without drums", GENRES, EMOTIONS)["settings"]["instrumentation"]
+
+
+def test_tempo_words_give_a_range_and_a_tempo_inside_it_that_follows_mood_and_genre():
+    def plan(prompt):
+        return plan_from_text(prompt, GENRES, EMOTIONS)
+    sad, angry, quiet = plan("slow sad piano"), plan("slow angry rock"), plan("slow quiet lullaby")
+    for p in (sad, angry, quiet):
+        assert p["tempo_range"] == {"word": "slow", "low": 60, "high": 80}
+        assert 60 <= p["settings"]["tempo"] <= 80
+    assert quiet["settings"]["tempo"] < sad["settings"]["tempo"] < angry["settings"]["tempo"]
+    assert plan("very slow")["tempo_range"]["word"] == "very slow"          # the longer phrase wins
+    assert 120 <= plan("an allegro for strings")["settings"]["tempo"] <= 156  # Italian markings work too
+    exact = plan("slow ballad at 92 bpm")                                    # a number beats a word
+    assert exact["settings"]["tempo"] == 92 and exact["tempo_range"] is None
+
+
+@pytest.mark.parametrize("prompt", ["folk song in a happy mood", "A sad piece", "a minor change to the drums",
+                                    "someone wrote this", "A major motion picture score", "in Abbey road style",
+                                    "a 12 bar blues jam"])
+def test_plan_from_text_does_not_invent_a_key(prompt):
+    s = plan_from_text(prompt, GENRES, EMOTIONS)["settings"]
+    assert s["key"] is None and s["bars"] is None, s
 
 
 def test_read_emotion_heuristic_without_classifier():
@@ -124,3 +160,7 @@ def test_read_emotion_uses_mode_energy_for_a_single_part_and_flags_reliability()
         full = read_emotion(s, detect_root(s), clf, EMOTIONS)
         assert full["source"] == "classifier"
         assert full["reliable"] == (full["emotion"][0]["score"] >= 0.4)
+
+
+def test_death_metal_is_not_sad():
+    assert plan_from_text("death metal riff", GENRES, EMOTIONS)["settings"]["emotion"] != "sad"

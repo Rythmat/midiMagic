@@ -4,7 +4,8 @@ import {
   canInterpret, canRegenerateSection, canRegenerateTrack, critiqueKey, currentCandidate, generateBlockers,
   initialState, interpretBlockers, reduce, regenerateSectionBlockers, regenerateTrackBlockers,
 } from "./ui-state.js";
-import { FORM_TIPS, INPUT_ROLE_LABELS, PART_GROUPS, promptHighlights, promptSegments } from "./choices.js";
+import { FORM_TIPS, INPUT_ROLE_LABELS, PART_GROUPS, keyLabel, promptHighlights, promptSegments, tempoLabel }
+  from "./choices.js";
 import { drawRoll, trackColor } from "./pianoroll.js";
 import { play, stopPlayback } from "./audio.js";
 
@@ -543,8 +544,8 @@ function renderPrompt() {
   const chips = [
     ["genre", "Genre", f.genre && cap(f.genre), S.genre, "genre-choices"],
     ["mood", "Mood", f.emotion && cap(f.emotion), S.emotion, "emotion-choices"],
-    ["key", "Key", f.key && `${f.key}${f.scaleMode ? ` ${f.scaleMode}` : ""}`, S.key, "key-choices"],
-    ["tempo", "Tempo", f.tempo && `${f.tempo} BPM`, S.tempo, "tempo"],
+    ["key", "Key", f.key && `${keyLabel(f.key)}${f.scaleMode ? ` ${f.scaleMode}` : ""}`, S.key, "key-choices"],
+    ["tempo", "Tempo", f.tempo && tempoLabel(f.tempo, S.tempo, p.tempo_range), S.tempo, "tempo"],
     ["length", "Length", f.bars && `${f.bars} bars`, S.bars, "bars"],
     ["instruments", "Instruments", f.instrumentation && cap(f.instrumentation), S.instrumentation, null],
     ["form", "Form", f.form && f.form !== "auto" ? f.form : null, S.form, "form-choices"],

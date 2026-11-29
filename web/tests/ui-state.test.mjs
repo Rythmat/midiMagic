@@ -326,7 +326,7 @@ test("major/minor from a prompt is not sent from the Settings or MIDI tabs", () 
   assert.equal(buildGenerateBody(s).scale_mode, null);
 });
 
-import { promptHighlights, promptSegments } from "../choices.js";
+import { keyLabel, promptHighlights, promptSegments, tempoLabel } from "../choices.js";
 
 test("prompt highlighting finds the words behind each setting", () => {
   const p = "A sad slow jazz piece with piano in D minor, 16 bars at 80 bpm";
@@ -342,4 +342,35 @@ test("prompt highlighting: genre from its source word; a lone article is not a k
   const h = promptHighlights(p, { genre: "country", key: "A", tempo: 140 }, ["genre 'country' from \"bluegrass\""]);
   assert.deepEqual(h.map((x) => [p.slice(x.start, x.end), x.cat]), [["bluegrass", "genre"], ["A", "key"], ["140bpm", "tempo"]]);
   assert.equal(h.find((x) => x.cat === "key").start, p.indexOf("in A") + 3);
+});
+
+test("prompt highlighting: flat spellings of sharp keys and numbers in words", () => {
+  const p = "Funeral piano piece, B flat minor, thirty-two bars at one hundred twenty eight beats per minute";
+  const h = promptHighlights(p, { key: "A#", scale_mode: "minor", bars: 32, tempo: 128 }, []);
+  assert.deepEqual(h.map((x) => [p.slice(x.start, x.end), x.cat]),
+    [["B flat minor", "key"], ["thirty-two bars", "length"], ["one hundred twenty eight beats per minute", "tempo"]]);
+  const q = "Smooth jazz, Eb major, 8 bar intro";
+  assert.deepEqual(promptHighlights(q, { key: "D#", bars: 8 }, []).map((x) => q.slice(x.start, x.end)), ["Eb major", "8 bar"]);
+});
+
+test("key chips show the flat spelling of sharp keys", () => {
+  assert.equal(keyLabel("A#"), "A#/B♭");
+  assert.equal(keyLabel("F#"), "F#/G♭");
+  assert.equal(keyLabel("D"), "D");
+});
+
+test("tempo words: the word is highlighted and the chip shows its range until the user changes the tempo", () => {
+  const p = "A slow, sad piano piece";
+  const h = promptHighlights(p, { tempo: 66, emotion: "sad" }, ['tempo ~66 BPM from "slow" (60-80)']);
+  assert.deepEqual(h.map((x) => [p.slice(x.start, x.end), x.cat]), [["slow", "tempo"], ["sad", "mood"]]);
+  const range = { word: "slow", low: 60, high: 80 };
+  assert.equal(tempoLabel(66, 66, range), "~66 BPM (slow: 60–80)");
+  assert.equal(tempoLabel(72, 66, range), "72 BPM");
+  assert.equal(tempoLabel(128, 128, null), "128 BPM");
+});
+
+test("prompt highlighting: chord-symbol keys, 'slowly', and 12-bar blues is not a length", () => {
+  const p = "Play it slowly in Bbm, 8 bars, like a 12 bar blues";
+  const h = promptHighlights(p, { key: "A#", tempo: 66, bars: 8 }, ['tempo ~66 BPM from "slow" (60-80)']);
+  assert.deepEqual(h.map((x) => [p.slice(x.start, x.end), x.cat]), [["slowly", "tempo"], ["Bbm", "key"], ["8 bars", "length"]]);
 });

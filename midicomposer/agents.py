@@ -9,7 +9,8 @@ functions and return the same JSON shapes, so the API and the UI don't change:
     critique(result, candidate_index)       -> CRITIQUE   (GET /generation/{job_id}/critique)
 
 PLAN     {"source", "prompt", "settings": {genre, emotion, key, scale_mode, tempo, bars, form, instrumentation,
-          density, generated_roles}, "emotion_scores": [{label, score}], "explanation": [str], "unmatched": [str]}
+          density, generated_roles}, "emotion_scores": [{label, score}], "explanation": [str], "unmatched": [str],
+          "tempo_range": null | {"word", "low", "high"}}   (set when the tempo came from a word like "slow")
           Every setting may be null (= leave the form as it is / automatic).
 EMOTION  {"source", "emotion": [{label, score}] (top 3), "genre": [{label, score}] (top 3), "reliable", "note"}
           reliable=false means "show it, but do not use it to drive generation"
@@ -28,36 +29,105 @@ import numpy as np
 from .features import score_features
 from .midi_io import Score
 from .root import RootAnalysis
-from .styles import EMOTION_KEYWORDS, EMOTIONS, GENRE_KEYWORDS, INSTRUMENT_WORDS, PRESETS
+from .styles import EMOTION_KEYWORDS, EMOTIONS, GENRE_KEYWORDS, GENRES, INSTRUMENT_WORDS, PRESETS
 from .theory import FLAT_NAMES, PITCH_NAMES
 
 # ----------------------------------------------------------------------------- text planner
 
 _EXTRA_EMOTION_WORDS = {
     "happy": ["happy", "joy", "cheer", "sunny", "bright", "uplift", "glad", "summer"],
-    "sad": ["sad", "melanch", "gloom", "heartbreak", "lonely", "cry", "tears", "grief", "rain", "blue mood"],
+    "sad": ["sad", "melanch", "gloom", "heartbreak", "lonely", "cry", "tears", "grief", "rain", "blue mood",
+            "died", "funeral", "mourn", "loss", "miss you", "goodbye"],   # not "death": death metal isn't sad
     "exciting": ["excit", "upbeat", "energetic", "hype", "party", "intense", "driving", "adrenaline"],
     "angry": ["angry", "aggress", "rage", "fury", "furious", "heavy"],
     "fear": ["fear", "scary", "dark", "tense", "anxious", "horror", "creepy", "eerie", "suspense"],
-    "quiet": ["quiet", "calm", "peace", "still", "soft", "meditat", "sleep"],
-    "lazy": ["lazy", "relax", "chill", "laid back", "sunday", "slow afternoon", "lofi", "lo-fi"],
+    "quiet": ["quiet", "calm", "peace", "still", "soft", "meditat", "sleep", "hush", "lullaby", "whisper"],
+    "lazy": ["lazy", "relax", "chill", "laid back", "sunday", "slow afternoon", "lofi", "lo-fi", "sluggish",
+             "sleepy", "hammock", "lounging", "unhurried", "cant be bothered", "can't be bothered"],
     "warm": ["warm", "cozy", "gentle", "nostalg", "home"],
     "romantic": ["romantic", "love", "tender", "wedding", "date", "intimate"],
     "funny": ["funny", "playful", "humor", "silly", "quirky", "cartoon"],
     "magnificent": ["magnificent", "epic", "grand", "heroic", "majestic", "triumph", "cinematic", "victory"],
 }
-_TEMPO_WORDS = [("very slow", 64), ("slow", 76), ("relaxed", 88), ("moderate", 104), ("medium", 104),
-                ("upbeat", 124), ("fast", 140), ("very fast", 168)]
+# Tempo words name a range, not one number (ranges follow the classical tempo markings). Where the tempo falls
+# inside the range depends on the mood's energy and the genre, so "slow" rock is faster than a "slow" lullaby.
+_TEMPO_WORDS = [("very slow", 40, 60), ("largo", 40, 60), ("slow", 60, 80), ("adagio", 66, 76),
+                ("relaxed", 76, 96), ("andante", 76, 108), ("moderate", 96, 116), ("medium", 96, 116),
+                ("moderato", 108, 120), ("allegretto", 112, 124), ("upbeat", 116, 132), ("allegro", 120, 156),
+                ("fast", 132, 168), ("quick", 132, 168), ("vivace", 156, 176), ("very fast", 168, 200),
+                ("presto", 168, 200)]
 _DENSITY_WORDS = [("minimal", 0.2), ("sparse", 0.25), ("simple", 0.35), ("busy", 0.75), ("dense", 0.8),
                   ("complex", 0.75), ("rich", 0.65)]
 _FORM_WORDS = [("12 bar blues", "12-bar-blues"), ("12-bar", "12-bar-blues"), ("aaba", "AABA"), ("aabb", "AABB"),
                ("aba", "ABA"), ("verse", "verse-chorus"), ("chorus", "verse-chorus"), ("rondo", "rondo"),
                ("drop", "build-drop"), ("head", "head-solo-head"), ("strophic", "strophic"),
                ("through-composed", "through-composed")]
-_KEY_RE = re.compile(r"\b(?:in|key of)\s+([A-Ga-g])([#b♯♭]?)(?:\s*-?\s*(major|minor|maj|min|m|dorian|mixolydian|lydian|"
-                     r"phrygian|locrian|harmonic minor))?\b")
+# "b" is a flat unless another letter follows it, except "m" ("Bbm", "Ebmaj"); "Abbey" is not A flat.
+_ACCIDENTAL = r"(#|b(?![a-ln-z])|♯|♭|\s*-?\s*(?i:sharp|flat)\b)?"
+_MODES = r"major|minor|maj|min|m|dorian|mixolydian|lydian|phrygian|locrian|harmonic minor"
+# "in D minor", "key of Bb", "in B flat": a key after "in" / "key of".
+_KEY_RE = re.compile(r"\b(?:in|key of)\s+([A-Ga-g])" + _ACCIDENTAL + r"(?:\s*-?\s*(" + _MODES + r"))?\b",
+                     re.IGNORECASE)
+# "Eb major", "B flat minor": no "in", so a capital letter and a mode name are both required ("a minor" stays text).
+_BARE_KEY_RE = re.compile(r"\b([A-G])" + _ACCIDENTAL + r"\s*-?\s*((?i:major|minor|dorian|mixolydian|lydian|phrygian|"
+                          r"locrian|harmonic minor))\b")
 _MODE_NAMES = {"maj": "major", "major": "major", "min": "minor", "minor": "minor", "m": "minor",
                "harmonic minor": "harmonic_minor"}
+
+_NUMBER_WORDS = {w: i for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+    "seventeen eighteen nineteen".split())}
+_NUMBER_WORDS.update({w: 10 * (i + 2) for i, w in enumerate(
+    "twenty thirty forty fifty sixty seventy eighty ninety".split())})
+_NUM_WORD = r"(?:" + "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True)) + r"|hundred)\b"
+# A number in digits or words: "128", "one hundred and twenty", "thirty-two" (never a lone "and").
+_NUM = r"\b(\d{1,3}|" + _NUM_WORD + r"(?:[\s-]+(?:and[\s-]+)?" + _NUM_WORD + r")*)"
+
+
+def _to_int(text: str) -> int | None:
+    """'128' -> 128, 'one hundred twenty eight' -> 128, 'thirty-two' -> 32."""
+    text = text.strip()
+    if text.isdigit():
+        return int(text)
+    total = 0
+    for w in re.split(r"[\s-]+", text):
+        if w in _NUMBER_WORDS:
+            total += _NUMBER_WORDS[w]
+        elif w == "hundred":
+            total = max(total, 1) * 100
+        elif w and w != "and":
+            return None
+    return total or None
+
+
+def _tempo_in_range(low: int, high: int, genre: str | None, emotion: str | None) -> int:
+    """A tempo inside [low, high]: the middle, moved up by energetic moods and fast genres, down by calm ones."""
+    pos = 0.5
+    if emotion in EMOTIONS:
+        pos += 0.4 * EMOTIONS[emotion].arousal
+    if genre in GENRES:                         # the genre's typical tempo on a 60-180 BPM scale
+        g_lo, g_hi = GENRES[genre].tempo_range
+        pos += 0.4 * (min(max(((g_lo + g_hi) / 2 - 60) / 120, 0.0), 1.0) - 0.5)
+    return round(low + min(max(pos, 0.0), 1.0) * (high - low))
+
+
+def _find_key(text: str) -> re.Match | None:
+    """The first key named in the prompt, skipping look-alikes in ordinary English."""
+    for m in _KEY_RE.finditer(text):
+        # After "in", a lowercase letter needs an accidental or a mode ("in a hurry" is not A); "key of c" is clear.
+        if m.group(1).isupper() or m.group(2) or m.group(3) or m.group(0).lower().startswith("key"):
+            return m
+    for m in _BARE_KEY_RE.finditer(text):
+        # "A major motion picture": a sentence-initial "A" is the article, not the key of A.
+        before = text[:m.start()].rstrip()
+        if not (m.group(1) == "A" and not m.group(2) and (not before or before[-1] in ".!?")):
+            return m
+    return None
+
+
+def _accidental(raw: str | None) -> str:
+    raw = (raw or "").strip(" -").lower()
+    return "#" if raw in ("#", "♯", "sharp") else "b" if raw in ("b", "♭", "flat") else ""
 
 
 def _has(text: str, word: str) -> bool:
@@ -102,9 +172,9 @@ def plan_from_text(text: str, genres: list[str], emotions: list[str]) -> dict:
         s["emotion"] = emo[0]["label"]
         explain.append(f"emotion '{s['emotion']}' from the mood words")
 
-    m = _KEY_RE.search(text)
+    m = _find_key(text)
     if m:
-        name = m.group(1).upper() + m.group(2).replace("♯", "#").replace("♭", "b")
+        name = m.group(1).upper() + _accidental(m.group(2))
         pc = (PITCH_NAMES.index(name) if name in PITCH_NAMES else FLAT_NAMES.index(name)
               if name in FLAT_NAMES else None)
         if pc is not None:
@@ -120,19 +190,23 @@ def plan_from_text(text: str, genres: list[str], emotions: list[str]) -> dict:
                 explain.append(f"{mode} mode")
                 break
 
-    bpm = re.search(r"(\d{2,3})\s*(?:bpm|beats per minute)", t)
-    if bpm and 20 <= int(bpm.group(1)) <= 300:
-        s["tempo"] = int(bpm.group(1))
+    tempo_range = None
+    bpm = re.search(_NUM + r"\s*(?:bpm|beats per minute)", t)
+    bpm_value = _to_int(bpm.group(1)) if bpm else None
+    if bpm_value and 20 <= bpm_value <= 300:
+        s["tempo"] = bpm_value
         explain.append(f"tempo {s['tempo']} BPM")
     else:
-        for word, value in sorted(_TEMPO_WORDS, key=lambda kv: -len(kv[0])):
+        for word, low, high in sorted(_TEMPO_WORDS, key=lambda w: -len(w[0])):
             if _has(t, word):
-                s["tempo"] = value
-                explain.append(f"tempo ~{value} BPM from \"{word}\"")
+                s["tempo"] = _tempo_in_range(low, high, s["genre"], s["emotion"])
+                tempo_range = {"word": word, "low": low, "high": high}
+                explain.append(f"tempo ~{s['tempo']} BPM from \"{word}\" ({low}-{high})")
                 break
-    bars = re.search(r"(\d{1,3})\s*(?:bars|measures)", t)
-    if bars and 1 <= int(bars.group(1)) <= 256:
-        s["bars"] = int(bars.group(1))
+    bars = re.search(_NUM + r"\s*-?\s*(?:bars?|measures?)\b(?!\s*blues)", t)   # "12 bar blues" is a form
+    bars_value = _to_int(bars.group(1)) if bars else None
+    if bars_value and 1 <= bars_value <= 256:
+        s["bars"] = bars_value
         explain.append(f"{s['bars']} bars")
     for word, form in _FORM_WORDS:
         if _has(t, word):
@@ -163,7 +237,7 @@ def plan_from_text(text: str, genres: list[str], emotions: list[str]) -> dict:
 
     unmatched = [k for k in ("genre", "emotion") if s[k] is None]
     return {"source": "keywords", "prompt": text, "settings": s, "emotion_scores": emo[:3],
-            "explanation": explain, "unmatched": unmatched}
+            "explanation": explain, "unmatched": unmatched, "tempo_range": tempo_range}
 
 
 # ----------------------------------------------------------------------------- emotion reader
