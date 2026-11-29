@@ -1,6 +1,6 @@
 # MIDI Magic evaluation results
 
-Generated 2026-11-21 15:02 on Windows AMD64, Python 3.13.5 by `python evaluation/run_evaluation.py`. Engines: rule, hybrid. Seed 0, 3 candidates per request; metrics are for the top-ranked candidate (0-1, higher is better).
+Generated 2026-11-29 16:26 on Windows AMD64, Python 3.12.10 by `python evaluation/run_evaluation.py`. Engines: rule, hybrid. Seed 0, 3 candidates per request; metrics are for the top-ranked candidate (0-1, higher is better).
 
 ## Test 1: melodic lines in isolation
 
@@ -8,8 +8,8 @@ Six fixed melodies (`evaluation/test_sets.py`). The app detects key and emotion,
 
 | engine | key root acc. | mode acc. | harmonic | rhythmic | key consist. | structure | total | valid | s/request |
 |---|---|---|---|---|---|---|---|---|---|
-| rule | 1.000 | 0.833 | 0.871 | 0.940 | 0.985 | 0.847 | 0.826 | 1.000 | 0.105 |
-| hybrid | 1.000 | 0.833 | 0.871 | 0.941 | 0.986 | 0.846 | 0.830 | 1.000 | 2.997 |
+| rule | 1.000 | 0.833 | 0.871 | 0.940 | 0.985 | 0.847 | 0.826 | 1.000 | 0.265 |
+| hybrid | 1.000 | 0.833 | 0.860 | 0.941 | 0.986 | 0.846 | 0.834 | 1.000 | 5.478 |
 
 
 | melody | engine | detected key | root ok | mode ok | read emotion | harmonic | total |
@@ -19,7 +19,7 @@ Six fixed melodies (`evaluation/test_sets.py`). The app detects key and emotion,
 | twinkle_twinkle | rule | C major | True | True | warm | 0.785 | 0.825 |
 | twinkle_twinkle | hybrid | C major | True | True | warm | 0.787 | 0.828 |
 | frere_jacques | rule | F major | True | True | warm | 0.884 | 0.822 |
-| frere_jacques | hybrid | F major | True | True | warm | 0.884 | 0.829 |
+| frere_jacques | hybrid | F major | True | True | warm | 0.814 | 0.856 |
 | amazing_grace | rule | G major | True | True | romantic | 0.942 | 0.825 |
 | amazing_grace | hybrid | G major | True | True | romantic | 0.942 | 0.825 |
 | drunken_sailor | rule | D mixolydian | True | False | happy | 0.931 | 0.830 |
@@ -75,21 +75,21 @@ Readings reliable enough to drive generation: 83%.
 | Happy traditional folk dance in A, 32 bars | {"genre": "traditional", "emotion": "happy", "key": "A", "bars": 32} | {"genre": "traditional", "emotion": "happy", "key": "A", "bars": 32} | True |
 | Exciting energetic rock anthem with drums | {"genre": "rock", "emotion": "exciting"} | {"genre": "rock", "emotion": "exciting"} | True |
 
-**Held-out set** (`evaluation/heldout_prompts.json`, 12 prompts written blind to `agents.py`): field accuracy 79%, prompts fully correct 58%.
+**Held-out set** (`evaluation/heldout_prompts.json`, 12 prompts written blind to `agents.py`): field accuracy 100%, prompts fully correct 100%.
 
 | prompt | expected | got | all correct |
 |---|---|---|---|
-| piano piece for the day my dog died, B flat minor | {"emotion": "sad", "key": "A#", "scale_mode": "minor"} | {"emotion": null, "key": null, "scale_mode": "minor"} | False |
-| Smooth jazz for a candlelit dinner date with my girlfriend. Eb major, 32 bars please | {"genre": "jazz", "emotion": "romantic", "key": "D#", "scale_mode": "major", "bars": 32} | {"genre": "jazz", "emotion": "romantic", "key": null, "scale_mode": "major", "bars": 32} | False |
+| piano piece for the day my dog died, B flat minor | {"emotion": "sad", "key": "A#", "scale_mode": "minor"} | {"emotion": "sad", "key": "A#", "scale_mode": "minor"} | True |
+| Smooth jazz for a candlelit dinner date with my girlfriend. Eb major, 32 bars please | {"genre": "jazz", "emotion": "romantic", "key": "D#", "scale_mode": "major", "bars": 32} | {"genre": "jazz", "emotion": "romantic", "key": "D#", "scale_mode": "major", "bars": 32} | True |
 | cheerful bouncy bluegrass hoedown 140bpm | {"genre": "country", "emotion": "happy", "tempo": 140} | {"genre": "country", "emotion": "happy", "tempo": 140} | True |
 | horror movie chase scene, something creepy and terifying | {"emotion": "fear"} | {"emotion": "fear"} | True |
 | very soft hushed lullaby, barely audible | {"emotion": "quiet"} | {"emotion": "quiet"} | True |
 | Grand orchestral fanfare for a royal coronation, in D major | {"genre": "classical", "emotion": "magnificent", "key": "D", "scale_mode": "major"} | {"genre": "classical", "emotion": "magnificent", "key": "D", "scale_mode": "major"} | True |
 | heavy metal riff, pure rage, 16 bars | {"genre": "rock", "emotion": "angry", "bars": 16} | {"genre": "rock", "emotion": "angry", "bars": 16} | True |
 | silly cartoon music, like a clown tripping over his own shoes | {"emotion": "funny"} | {"emotion": "funny"} | True |
-| sluggish sleepy hammock afternoon, cant be bothered to move | {"emotion": "lazy"} | {"emotion": "quiet"} | False |
-| 8 bar irish folk jig in G | {"genre": "traditional", "key": "G", "bars": 8} | {"genre": "traditional", "key": "G", "bars": null} | False |
-| high energy pop banger for the club, adrenaline rush, one hundred twenty eight beats per minute | {"genre": "pop", "emotion": "exciting", "tempo": 128} | {"genre": "pop", "emotion": "exciting", "tempo": null} | False |
+| sluggish sleepy hammock afternoon, cant be bothered to move | {"emotion": "lazy"} | {"emotion": "lazy"} | True |
+| 8 bar irish folk jig in G | {"genre": "traditional", "key": "G", "bars": 8} | {"genre": "traditional", "key": "G", "bars": 8} | True |
+| high energy pop banger for the club, adrenaline rush, one hundred twenty eight beats per minute | {"genre": "pop", "emotion": "exciting", "tempo": 128} | {"genre": "pop", "emotion": "exciting", "tempo": 128} | True |
 | cozy evening by the fireplace with family and hot cocoa | {"emotion": "warm"} | {"emotion": "warm"} | True |
 
 ## Test 2b: does the requested emotion reach the music?
@@ -131,20 +131,20 @@ Four fixed progressions as the locked input; the app generates a lead melody and
 
 | engine | key root acc. | harmonic | rhythmic | key consist. | total | valid | s/request |
 |---|---|---|---|---|---|---|---|
-| rule | 0.750 | 0.828 | 0.816 | 0.962 | 0.757 | 1.000 | 0.068 |
-| hybrid | 0.750 | 0.828 | 0.816 | 0.962 | 0.757 | 1.000 | 1.390 |
+| rule | 0.750 | 0.849 | 0.822 | 0.973 | 0.766 | 1.000 | 0.163 |
+| hybrid | 0.750 | 0.811 | 0.798 | 0.977 | 0.798 | 1.000 | 2.992 |
 
 
 | progression | engine | detected key | root ok | harmonic | total |
 |---|---|---|---|---|---|
 | pop_I_V_vi_IV_in_C | rule | C major | True | 0.871 | 0.772 |
-| pop_I_V_vi_IV_in_C | hybrid | C major | True | 0.871 | 0.772 |
-| jazz_ii_V_I_in_F | rule | F major | True | 0.843 | 0.741 |
-| jazz_ii_V_I_in_F | hybrid | F major | True | 0.843 | 0.741 |
-| minor_i_VI_III_VII_in_A | rule | C major | False | 0.848 | 0.763 |
-| minor_i_VI_III_VII_in_A | hybrid | C major | False | 0.848 | 0.763 |
-| blues_12_bar_in_G | rule | G mixolydian | True | 0.752 | 0.753 |
-| blues_12_bar_in_G | hybrid | G mixolydian | True | 0.752 | 0.753 |
+| pop_I_V_vi_IV_in_C | hybrid | C major | True | 0.759 | 0.776 |
+| jazz_ii_V_I_in_F | rule | F major | True | 0.844 | 0.744 |
+| jazz_ii_V_I_in_F | hybrid | F major | True | 0.772 | 0.820 |
+| minor_i_VI_III_VII_in_A | rule | C major | False | 0.918 | 0.787 |
+| minor_i_VI_III_VII_in_A | hybrid | C major | False | 0.949 | 0.837 |
+| blues_12_bar_in_G | rule | G mixolydian | True | 0.762 | 0.761 |
+| blues_12_bar_in_G | hybrid | G mixolydian | True | 0.763 | 0.761 |
 
 ## Test 3: whole pipeline through the API
 
@@ -152,13 +152,13 @@ Prompt → plan → generate → critic → build on this (+ pad) → stems, for
 
 | step | mean seconds |
 |---|---|
-| plan | 0.003 |
-| generate | 0.354 |
-| critique | 0.005 |
-| build_on | 0.052 |
-| generate_more | 0.267 |
-| stems | 0.066 |
+| plan | 0.008 |
+| generate | 0.668 |
+| critique | 0.013 |
+| build_on | 0.100 |
+| generate_more | 0.541 |
+| stems | 0.110 |
 
-Critic: 4.0 notes per result; by kind {'instrumentation': 11, 'progression': 7, 'emotion': 6}; by severity {'suggestion': 11, 'info': 12, 'warning': 1}; 4% carry a one-click fix.
+Critic: 3.67 notes per result; by kind {'instrumentation': 9, 'progression': 7, 'emotion': 6}; by severity {'suggestion': 9, 'info': 12, 'warning': 1}; 4% carry a one-click fix.
 
 The user-study half of test 3 (people using the GUI) is in `evaluation/user_study.md`.

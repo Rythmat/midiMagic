@@ -1,11 +1,11 @@
 {
   "meta": {
-    "date": "2026-11-21 15:02",
+    "date": "2026-11-29 16:26",
     "engines": [
       "rule",
       "hybrid"
     ],
-    "machine": "Windows AMD64, Python 3.13.5",
+    "machine": "Windows AMD64, Python 3.12.10",
     "text_planner": "keywords",
     "critic": "rules"
   },
@@ -20,7 +20,7 @@
         "detected": "C major",
         "read_emotion": "happy",
         "read_genre": "pop",
-        "seconds": 0.1,
+        "seconds": 0.28,
         "total": 0.7804,
         "quality": 0.9256,
         "emotion_fit": 0.6624,
@@ -45,7 +45,7 @@
         "detected": "C major",
         "read_emotion": "happy",
         "read_genre": "pop",
-        "seconds": 2.42,
+        "seconds": 9.68,
         "total": 0.7889,
         "quality": 0.9256,
         "emotion_fit": 0.6624,
@@ -70,7 +70,7 @@
         "detected": "C major",
         "read_emotion": "warm",
         "read_genre": "pop",
-        "seconds": 0.12,
+        "seconds": 0.44,
         "total": 0.8253,
         "quality": 0.9296,
         "emotion_fit": 0.9515,
@@ -95,7 +95,7 @@
         "detected": "C major",
         "read_emotion": "warm",
         "read_genre": "pop",
-        "seconds": 3.42,
+        "seconds": 5.05,
         "total": 0.8281,
         "quality": 0.9234,
         "emotion_fit": 0.9521,
@@ -120,7 +120,7 @@
         "detected": "F major",
         "read_emotion": "warm",
         "read_genre": "pop",
-        "seconds": 0.09,
+        "seconds": 0.2,
         "total": 0.822,
         "quality": 0.9508,
         "emotion_fit": 0.9779,
@@ -145,13 +145,13 @@
         "detected": "F major",
         "read_emotion": "warm",
         "read_genre": "pop",
-        "seconds": 2.72,
-        "total": 0.829,
-        "quality": 0.9508,
-        "emotion_fit": 0.9779,
-        "genre_fit": 0.6171,
-        "harmonic": 0.8844,
-        "rhythmic": 0.9809,
+        "seconds": 3.54,
+        "total": 0.8564,
+        "quality": 0.9187,
+        "emotion_fit": 0.9468,
+        "genre_fit": 0.5901,
+        "harmonic": 0.8141,
+        "rhythmic": 0.9763,
         "key_consistency": 1.0,
         "structure": 0.85,
         "valid": true,
@@ -170,7 +170,7 @@
         "detected": "G major",
         "read_emotion": "romantic",
         "read_genre": "pop",
-        "seconds": 0.11,
+        "seconds": 0.22,
         "total": 0.8246,
         "quality": 0.934,
         "emotion_fit": 0.8866,
@@ -195,7 +195,7 @@
         "detected": "G major",
         "read_emotion": "romantic",
         "read_genre": "pop",
-        "seconds": 3.73,
+        "seconds": 5.94,
         "total": 0.8252,
         "quality": 0.934,
         "emotion_fit": 0.8866,
@@ -220,7 +220,7 @@
         "detected": "D mixolydian",
         "read_emotion": "happy",
         "read_genre": "pop",
-        "seconds": 0.1,
+        "seconds": 0.23,
         "total": 0.8304,
         "quality": 0.9488,
         "emotion_fit": 0.9708,
@@ -245,7 +245,7 @@
         "detected": "D mixolydian",
         "read_emotion": "happy",
         "read_genre": "pop",
-        "seconds": 2.07,
+        "seconds": 3.67,
         "total": 0.8348,
         "quality": 0.9452,
         "emotion_fit": 0.9964,
@@ -270,7 +270,7 @@
         "detected": "A minor",
         "read_emotion": "sad",
         "read_genre": "pop",
-        "seconds": 0.11,
+        "seconds": 0.22,
         "total": 0.8711,
         "quality": 0.9089,
         "emotion_fit": 0.9587,
@@ -295,7 +295,7 @@
         "detected": "A minor",
         "read_emotion": "sad",
         "read_genre": "pop",
-        "seconds": 3.62,
+        "seconds": 4.99,
         "total": 0.8711,
         "quality": 0.9089,
         "emotion_fit": 0.9587,
@@ -321,18 +321,18 @@
         "rhythmic": 0.94,
         "key_consistency": 0.985,
         "structure": 0.847,
-        "seconds": 0.105,
+        "seconds": 0.265,
         "valid_rate": 1.0
       },
       "hybrid": {
         "root_accuracy": 1.0,
         "mode_accuracy": 0.833,
-        "total": 0.83,
-        "harmonic": 0.871,
+        "total": 0.834,
+        "harmonic": 0.86,
         "rhythmic": 0.941,
         "key_consistency": 0.986,
         "structure": 0.846,
-        "seconds": 2.997,
+        "seconds": 5.478,
         "valid_rate": 1.0
       }
     },
@@ -637,12 +637,12 @@
           "scale_mode": "minor"
         },
         "got": {
-          "emotion": null,
-          "key": null,
+          "emotion": "sad",
+          "key": "A#",
           "scale_mode": "minor"
         },
-        "all_correct": false,
-        "n_correct": 1,
+        "all_correct": true,
+        "n_correct": 3,
         "n_expected": 3
       },
       {
@@ -657,12 +657,12 @@
         "got": {
           "genre": "jazz",
           "emotion": "romantic",
-          "key": null,
+          "key": "D#",
           "scale_mode": "major",
           "bars": 32
         },
-        "all_correct": false,
-        "n_correct": 4,
+        "all_correct": true,
+        "n_correct": 5,
         "n_expected": 5
       },
       {
@@ -757,10 +757,10 @@
           "emotion": "lazy"
         },
         "got": {
-          "emotion": "quiet"
+          "emotion": "lazy"
         },
-        "all_correct": false,
-        "n_correct": 0,
+        "all_correct": true,
+        "n_correct": 1,
         "n_expected": 1
       },
       {
@@ -773,10 +773,10 @@
         "got": {
           "genre": "traditional",
           "key": "G",
-          "bars": null
+          "bars": 8
         },
-        "all_correct": false,
-        "n_correct": 2,
+        "all_correct": true,
+        "n_correct": 3,
         "n_expected": 3
       },
       {
@@ -789,10 +789,10 @@
         "got": {
           "genre": "pop",
           "emotion": "exciting",
-          "tempo": null
+          "tempo": 128
         },
-        "all_correct": false,
-        "n_correct": 2,
+        "all_correct": true,
+        "n_correct": 3,
         "n_expected": 3
       },
       {
@@ -808,8 +808,8 @@
         "n_expected": 1
       }
     ],
-    "field_accuracy": 0.793,
-    "prompt_exact_match": 0.583,
+    "field_accuracy": 1.0,
+    "prompt_exact_match": 1.0,
     "per_field": {
       "genre": {
         "correct": 6,
@@ -817,14 +817,14 @@
         "accuracy": 1.0
       },
       "emotion": {
-        "correct": 9,
+        "correct": 11,
         "total": 11,
-        "accuracy": 0.818
+        "accuracy": 1.0
       },
       "key": {
-        "correct": 2,
+        "correct": 4,
         "total": 4,
-        "accuracy": 0.5
+        "accuracy": 1.0
       },
       "scale_mode": {
         "correct": 3,
@@ -832,14 +832,14 @@
         "accuracy": 1.0
       },
       "tempo": {
-        "correct": 1,
+        "correct": 2,
         "total": 2,
-        "accuracy": 0.5
+        "accuracy": 1.0
       },
       "bars": {
-        "correct": 2,
+        "correct": 3,
         "total": 3,
-        "accuracy": 0.667
+        "accuracy": 1.0
       }
     }
   },
@@ -952,7 +952,7 @@
         "engine": "rule",
         "root_ok": true,
         "detected": "C major",
-        "seconds": 0.08,
+        "seconds": 0.22,
         "total": 0.7723,
         "quality": 0.9172,
         "emotion_fit": 0.4581,
@@ -973,15 +973,15 @@
         "engine": "hybrid",
         "root_ok": true,
         "detected": "C major",
-        "seconds": 1.92,
-        "total": 0.7723,
-        "quality": 0.9172,
-        "emotion_fit": 0.4581,
-        "genre_fit": 0.5469,
-        "harmonic": 0.8709,
-        "rhythmic": 0.7795,
-        "key_consistency": 0.9429,
-        "structure": 0.842,
+        "seconds": 2.78,
+        "total": 0.7759,
+        "quality": 0.9007,
+        "emotion_fit": 0.4718,
+        "genre_fit": 0.5449,
+        "harmonic": 0.7594,
+        "rhythmic": 0.8461,
+        "key_consistency": 1.0,
+        "structure": 0.8965,
         "valid": true,
         "heard_emotions": [
           "sad",
@@ -994,15 +994,15 @@
         "engine": "rule",
         "root_ok": true,
         "detected": "F major",
-        "seconds": 0.07,
-        "total": 0.7407,
-        "quality": 0.9209,
-        "emotion_fit": 0.3271,
-        "genre_fit": 0.452,
-        "harmonic": 0.8426,
+        "seconds": 0.16,
+        "total": 0.7435,
+        "quality": 0.9194,
+        "emotion_fit": 0.3273,
+        "genre_fit": 0.4518,
+        "harmonic": 0.8444,
         "rhythmic": 0.8276,
         "key_consistency": 1.0,
-        "structure": 0.9231,
+        "structure": 0.9037,
         "valid": true,
         "heard_emotions": [
           "quiet",
@@ -1015,20 +1015,20 @@
         "engine": "hybrid",
         "root_ok": true,
         "detected": "F major",
-        "seconds": 1.19,
-        "total": 0.7407,
-        "quality": 0.9209,
-        "emotion_fit": 0.3271,
-        "genre_fit": 0.452,
-        "harmonic": 0.8426,
-        "rhythmic": 0.8276,
+        "seconds": 2.51,
+        "total": 0.8197,
+        "quality": 0.8862,
+        "emotion_fit": 0.4452,
+        "genre_fit": 0.9,
+        "harmonic": 0.7716,
+        "rhythmic": 0.8238,
         "key_consistency": 1.0,
-        "structure": 0.9231,
+        "structure": 0.6679,
         "valid": true,
         "heard_emotions": [
           "quiet",
           "sad",
-          "warm"
+          "lazy"
         ]
       },
       {
@@ -1036,15 +1036,15 @@
         "engine": "rule",
         "root_ok": false,
         "detected": "C major",
-        "seconds": 0.06,
-        "total": 0.7631,
-        "quality": 0.888,
-        "emotion_fit": 0.2987,
-        "genre_fit": 0.7225,
-        "harmonic": 0.8475,
-        "rhythmic": 0.894,
+        "seconds": 0.13,
+        "total": 0.7871,
+        "quality": 0.9316,
+        "emotion_fit": 0.3511,
+        "genre_fit": 0.674,
+        "harmonic": 0.918,
+        "rhythmic": 0.8989,
         "key_consistency": 1.0,
-        "structure": 0.625,
+        "structure": 0.9636,
         "valid": true,
         "heard_emotions": [
           "fear",
@@ -1057,20 +1057,20 @@
         "engine": "hybrid",
         "root_ok": false,
         "detected": "C major",
-        "seconds": 0.84,
-        "total": 0.7631,
-        "quality": 0.888,
-        "emotion_fit": 0.2987,
-        "genre_fit": 0.7225,
-        "harmonic": 0.8475,
-        "rhythmic": 0.894,
+        "seconds": 3.79,
+        "total": 0.8373,
+        "quality": 0.9289,
+        "emotion_fit": 0.4725,
+        "genre_fit": 0.8163,
+        "harmonic": 0.9491,
+        "rhythmic": 0.7604,
         "key_consistency": 1.0,
-        "structure": 0.625,
+        "structure": 0.86,
         "valid": true,
         "heard_emotions": [
-          "fear",
           "magnificent",
-          "quiet"
+          "quiet",
+          "fear"
         ]
       },
       {
@@ -1078,15 +1078,15 @@
         "engine": "rule",
         "root_ok": true,
         "detected": "G mixolydian",
-        "seconds": 0.06,
-        "total": 0.753,
-        "quality": 0.8746,
-        "emotion_fit": 0.4802,
-        "genre_fit": 0.5229,
-        "harmonic": 0.7525,
-        "rhythmic": 0.7624,
-        "key_consistency": 0.9062,
-        "structure": 0.65,
+        "seconds": 0.14,
+        "total": 0.7614,
+        "quality": 0.8987,
+        "emotion_fit": 0.4605,
+        "genre_fit": 0.5342,
+        "harmonic": 0.7619,
+        "rhythmic": 0.7827,
+        "key_consistency": 0.9479,
+        "structure": 0.85,
         "valid": true,
         "heard_emotions": [
           "sad",
@@ -1099,15 +1099,15 @@
         "engine": "hybrid",
         "root_ok": true,
         "detected": "G mixolydian",
-        "seconds": 1.61,
-        "total": 0.753,
-        "quality": 0.8746,
-        "emotion_fit": 0.4802,
-        "genre_fit": 0.5229,
-        "harmonic": 0.7525,
+        "seconds": 2.89,
+        "total": 0.761,
+        "quality": 0.8863,
+        "emotion_fit": 0.4814,
+        "genre_fit": 0.5286,
+        "harmonic": 0.7629,
         "rhythmic": 0.7624,
         "key_consistency": 0.9062,
-        "structure": 0.65,
+        "structure": 0.75,
         "valid": true,
         "heard_emotions": [
           "sad",
@@ -1118,20 +1118,20 @@
     ],
     "summary": {
       "rule": {
-        "total": 0.757,
-        "harmonic": 0.828,
-        "rhythmic": 0.816,
-        "key_consistency": 0.962,
-        "seconds": 0.068,
+        "total": 0.766,
+        "harmonic": 0.849,
+        "rhythmic": 0.822,
+        "key_consistency": 0.973,
+        "seconds": 0.163,
         "root_accuracy": 0.75,
         "valid_rate": 1.0
       },
       "hybrid": {
-        "total": 0.757,
-        "harmonic": 0.828,
-        "rhythmic": 0.816,
-        "key_consistency": 0.962,
-        "seconds": 1.39,
+        "total": 0.798,
+        "harmonic": 0.811,
+        "rhythmic": 0.798,
+        "key_consistency": 0.977,
+        "seconds": 2.992,
         "root_accuracy": 0.75,
         "valid_rate": 1.0
       }
@@ -1141,87 +1141,87 @@
     "runs": [
       {
         "prompt": "A sad, slow piano and cello piece in D minor, 16 bars",
-        "plan": 0.003,
-        "generate": 0.121,
-        "critique": 0.003,
-        "build_on": 0.026,
-        "generate_more": 0.078,
-        "stems": 0.017,
+        "plan": 0.002,
+        "generate": 0.224,
+        "critique": 0.012,
+        "build_on": 0.056,
+        "generate_more": 0.228,
+        "stems": 0.059,
         "ok": true
       },
       {
         "prompt": "Upbeat summer pop song with guitar at 128 bpm",
-        "plan": 0.004,
-        "generate": 0.418,
-        "critique": 0.006,
-        "build_on": 0.074,
-        "generate_more": 0.333,
-        "stems": 0.096,
+        "plan": 0.011,
+        "generate": 1.115,
+        "critique": 0.023,
+        "build_on": 0.129,
+        "generate_more": 0.738,
+        "stems": 0.128,
         "ok": true
       },
       {
         "prompt": "Epic heroic orchestral theme for a movie trailer",
-        "plan": 0.003,
-        "generate": 0.145,
-        "critique": 0.004,
-        "build_on": 0.043,
-        "generate_more": 0.261,
-        "stems": 0.037,
+        "plan": 0.0,
+        "generate": 0.286,
+        "critique": 0.009,
+        "build_on": 0.078,
+        "generate_more": 0.351,
+        "stems": 0.056,
         "ok": true
       },
       {
         "prompt": "A lazy jazz trio tune in Bb for a Sunday morning",
-        "plan": 0.003,
-        "generate": 0.229,
-        "critique": 0.005,
-        "build_on": 0.044,
-        "generate_more": 0.169,
-        "stems": 0.036,
+        "plan": 0.011,
+        "generate": 0.396,
+        "critique": 0.02,
+        "build_on": 0.088,
+        "generate_more": 0.436,
+        "stems": 0.06,
         "ok": true
       },
       {
         "prompt": "Angry heavy rock riff in E minor, fast",
-        "plan": 0.003,
-        "generate": 0.779,
-        "critique": 0.009,
-        "build_on": 0.077,
-        "generate_more": 0.476,
-        "stems": 0.135,
+        "plan": 0.016,
+        "generate": 1.33,
+        "critique": 0.016,
+        "build_on": 0.156,
+        "generate_more": 0.996,
+        "stems": 0.239,
         "ok": true
       },
       {
         "prompt": "Warm cozy country ballad in G major",
-        "plan": 0.002,
-        "generate": 0.433,
-        "critique": 0.005,
-        "build_on": 0.05,
-        "generate_more": 0.284,
-        "stems": 0.076,
+        "plan": 0.005,
+        "generate": 0.659,
+        "critique": 0.0,
+        "build_on": 0.097,
+        "generate_more": 0.5,
+        "stems": 0.12,
         "ok": true
       }
     ],
     "success_rate": 1.0,
     "mean_latency_seconds": {
-      "plan": 0.003,
-      "generate": 0.354,
-      "critique": 0.005,
-      "build_on": 0.052,
-      "generate_more": 0.267,
-      "stems": 0.066
+      "plan": 0.008,
+      "generate": 0.668,
+      "critique": 0.013,
+      "build_on": 0.1,
+      "generate_more": 0.541,
+      "stems": 0.11
     },
     "critic": {
-      "notes_per_result": 4.0,
+      "notes_per_result": 3.67,
       "by_kind": {
-        "instrumentation": 11,
+        "instrumentation": 9,
         "progression": 7,
         "emotion": 6
       },
       "by_severity": {
-        "suggestion": 11,
+        "suggestion": 9,
         "info": 12,
         "warning": 1
       },
-      "with_action": 0.042
+      "with_action": 0.045
     }
   }
 }
